@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html>
+<head>
+<!-- Tone: balanced
+     Direction: Bold modern brand, the classic barbershop pole: red, white, royal blue
+     Type: Alfa Slab One (numbers, like old shop signage) / Libre Franklin (labels)
+     Color: royal blue in charge on pure white, pole red for Save and picks, white everywhere else
+     Signature move: a striped barber pole standing in the blue register block beside the big number -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chair</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chair">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#101B3D;--mu:#56607E;--line:#DCE3F2;--tint:#EEF2FB;--blue:#1D3F94;--soft:#C9D5F2;--onb:#D6E0F7;--red:#D7262E}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 'Libre Franklin',system-ui,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:calc(96px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.num,h1,.big{font-family:'Alfa Slab One',Georgia,serif;font-weight:400;font-variant-numeric:tabular-nums}
+.lab{font-size:14px;color:var(--mu)}
+.reg{margin:12px 12px 0;padding:16px 16px 18px 20px;background:var(--blue);color:#fff;border-radius:16px;display:flex;gap:16px;align-items:stretch}
+.reg-main{flex:1;min-width:0}
+.reg .lab{color:var(--onb)}
+.reg-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.big{line-height:1;margin:10px 0 8px;overflow-wrap:anywhere}
+.big.name{font-size:44px;line-height:1.05}
+.reg .neg{color:#FFC2C6}
+.pole{width:34px;flex:none;display:flex;flex-direction:column;align-items:center;min-height:96px}
+.pole i{display:block;width:34px;height:14px;background:#fff;border-radius:17px 17px 4px 4px}
+.pole i:last-child{border-radius:4px 4px 17px 17px}
+.pole b{display:block;width:26px;flex:1;margin:3px 0;border-radius:3px;background:repeating-linear-gradient(-50deg,var(--red) 0 9px,#fff 9px 15px,#7FA2EA 15px 24px,#fff 24px 30px)}
+.sync{font-size:13px;color:var(--onb);display:flex;align-items:center;gap:6px}
+.sync.wait{color:#fff;font-weight:600}
+.sync.wait::before{content:'';width:8px;height:8px;background:var(--red);outline:2px solid #fff}
+.seg{display:flex;gap:24px;padding:10px 20px 0;border-bottom:1px solid var(--line)}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:8px 12px 0}
+.seg button{height:44px;padding:0;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--mu);font-weight:600}
+.seg button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--red)}
+.pane{padding:20px 16px 8px}
+h1{font-size:34px;line-height:1;margin:0;color:var(--ink)}
+h3{font-size:14px;font-weight:500;color:var(--mu);margin:24px 0 10px}
+.pane>h3:first-child{margin-top:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:20px 20px 12px}
+.field{-webkit-appearance:none;appearance:none;width:100%;height:50px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:0 14px;font-size:17px;color:var(--ink)}
+.field::placeholder{color:#7A829C}
+.field:focus{outline:none;border-color:var(--blue)}
+.big-field{height:64px;font-size:30px;margin-top:8px;font-family:'Alfa Slab One',Georgia,serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:44px;padding:0 15px;background:var(--tint);border:0;border-radius:10px;font-weight:500;font-size:16px;color:var(--ink)}
+.chip.on{background:var(--blue);color:#fff;font-weight:600}
+.chip-add{background:#fff;border:2px dashed var(--soft);color:var(--blue);font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{height:68px;background:#fff;border:2px solid var(--line);border-radius:10px;font-size:28px;line-height:1;color:var(--blue)}
+.key-other{font-family:'Libre Franklin',sans-serif;font-size:16px;font-weight:600;color:var(--ink)}
+.key.on{background:var(--red);border-color:var(--red);color:#fff}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cats .chip{width:100%;text-align:left}
+.link{background:none;border:0;padding:16px 0 0;color:var(--mu);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.daterow{display:block;margin-top:16px;font-size:14px;color:var(--mu)}
+.daterow .field{margin-top:6px;color-scheme:light}
+.err{color:#B81F2A;font-size:15px;font-weight:500;min-height:22px;margin:10px 0 6px}
+.reg .err{color:#FFC2C6}
+.save{width:100%;height:62px;background:var(--red);color:#fff;border:0;border-radius:12px;font-weight:700;font-size:19px}
+.reg .save{background:#fff;color:var(--blue);margin-top:12px}
+.save:active,.key:active,.chip:active{transform:scale(.98)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
+.rname{font-weight:600}
+.rsub{font-size:14px;color:var(--mu)}
+.ramt{font-size:22px;white-space:nowrap;color:var(--blue)}
+.ramt.out{color:var(--ink)}
+.right{display:flex;align-items:center;gap:12px}
+.del{background:#fff;border:2px solid var(--line);border-radius:8px;height:44px;padding:0 12px;color:var(--mu);font-size:14px;font-weight:600}
+.muted{color:var(--mu);font-size:15px;margin:8px 0 16px}
+.figs{display:grid;grid-template-columns:1fr 1fr;margin-top:4px}
+.fig{padding:12px 20px;border-bottom:1px solid var(--line);min-width:0}
+.fig:nth-child(odd){border-right:1px solid var(--line)}
+.fv{font-size:30px;line-height:1.1;margin-top:4px;color:var(--blue)}
+.fv-sm{font-family:'Libre Franklin',sans-serif;font-size:17px;font-weight:600;margin-top:10px;color:var(--ink)}
+.fsub{font-size:13px;color:var(--mu);margin-top:4px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:150px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.bar{width:100%;background:var(--soft);min-height:2px;border-radius:3px 3px 0 0}
+.bar.best{background:var(--blue)}
+.bar.now{background:var(--red)}
+.bv{font-size:12px;margin-bottom:4px;white-space:nowrap;color:var(--ink)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-top:8px}
+.cbar{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cbar .num{font-size:18px;color:var(--ink)}
+.track{grid-column:1/-1;height:6px;background:var(--tint);border-radius:3px}
+.fill{height:100%;background:var(--blue);border-radius:3px}
+.back{background:none;border:0;color:var(--blue);font-size:16px;font-weight:600;padding:0;height:44px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{height:62px;background:none;border:0;color:var(--mu);font-weight:500;font-size:15px}
+nav button.on{color:var(--blue);font-weight:700}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;z-index:6}
+#toast[hidden]{display:none}
+#toast button{background:none;border:0;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px;height:44px;padding:0 4px;flex:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.nudge{margin:12px 12px 0;padding:12px 14px;border:2px solid var(--red);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;font-weight:500}
+.nudge button{flex:none;height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
+.btn2{width:100%;height:52px;margin-top:10px;background:#fff;color:var(--blue);border:2px solid var(--line);border-radius:12px;font-weight:700;font-size:16px}
+.confirm{margin-top:12px;padding:14px;border:2px solid var(--red);border-radius:12px}
+.steps{margin:0;padding-left:22px;font-size:17px;line-height:1.5}
+.steps li{margin-bottom:12px}
+body.gate nav{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav">
+  <button data-view="log">Log</button>
+  <button data-view="clients">Clients</button>
+  <button data-view="stats">Stats</button>
+</nav>
+<div id="toast" hidden></div>
+
+<script>
+const CFG = { presets: [15, 25, 35, 40, 45], categories: ['Supplies', 'Products', 'Tools', 'Rent and utilities', 'Marketing', 'Other'], max: 100000 };
+
+const S = {
+  clients: [], cuts: [], expenses: [], loaded: false, loadError: null,
+  view: 'log', mode: 'cut',
+  sel: { client: null, amount: null, other: false, date: null },
+  exp: { cat: null, amt: '', note: '', date: null },
+  query: '', cquery: '', period: 'month', detail: null, restore: null, override: false
+};
+
+/* ---------- helpers ---------- */
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat(Infinity).forEach(c => {
+    if (c == null || c === false) return;
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  });
+  return el;
+}
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const dnum = s => { const p = s.split('-').map(Number); return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5); };
+const sum = arr => arr.reduce((a, x) => a + x.amountCents, 0);
+function money(c) {
+  const neg = c < 0, a = Math.abs(Math.round(c)), whole = a % 100 === 0;
+  return (neg ? '−' : '') + '$' + (a / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+}
+function parseMoney(str) {
+  const n = parseFloat(String(str).replace(/[^0-9.]/g, ''));
+  return isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+}
+function uid() {
+  try { return crypto.randomUUID(); }
+  catch (e) { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
+}
+function cleanName(s) {
+  return String(s || '').replace(/\s+/g, ' ').trim().replace(/^[=+\-@]+/, '').trim().slice(0, 40);
+}
+function dateLabel(d) {
+  const diff = dnum(today()) - dnum(d);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  const dt = new Date(d + 'T12:00:00');
+  const opts = { month: 'short', day: 'numeric' };
+  if (dt.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+  return dt.toLocaleDateString('en-US', opts);
+}
+function ago(d) {
+  const n = dnum(today()) - dnum(d);
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
+}
+function weekOf(ds) {
+  const d = new Date(ds + 'T12:00:00');
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return ymd(d);
+}
+function periodStart(p) {
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  if (p === 'week') d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  else if (p === 'month') d.setDate(1);
+  else if (p === 'year') d.setMonth(0, 1);
+  else return '0000-00-00';
+  return ymd(d);
+}
+function bigNum(text, extra) {
+  const n = String(text).length;
+  const size = n <= 4 ? 76 : n <= 6 ? 56 : n <= 8 ? 44 : 36;
+  return h('div', { class: 'big num' + (extra ? ' ' + extra : ''), style: 'font-size:' + size + 'px' }, text);
+}
+function pole() { return h('div', { class: 'pole', 'aria-hidden': 'true' }, h('i'), h('b'), h('i')); }
+function reg(...kids) { return h('section', { class: 'reg' }, h('div', { class: 'reg-main' }, kids), pole()); }
+function nameOf(id) { const c = S.clients.find(x => x.id === id); return c ? c.name : 'No name'; }
+function listFor(tab) { return tab === 'Cuts' ? S.cuts : S.expenses; }
+function showErr(id, msg) { const el = document.getElementById(id); if (el) el.textContent = msg; }
+function focusLater(sel) { setTimeout(() => { const el = document.querySelector(sel); if (el) el.focus(); }, 30); }
+
+/* ---------- storage: everything is saved on this phone ---------- */
+
+const DBKEY = 'chair-data-v1';
+let DB = { v: 1, rev: 0, clients: [], cuts: [], expenses: [], lastBackup: null };
+let idb = null, saveFailed = false, saving = Promise.resolve();
+function openIdb() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('chair', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+      r.onblocked = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+function idbGet() {
+  return new Promise(res => {
+    if (!idb) return res(null);
+    try { const q = idb.transaction('kv', 'readonly').objectStore('kv').get(DBKEY); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }
+    catch (e) { res(null); }
+  });
+}
+function idbPut(v) {
+  return new Promise(res => {
+    if (!idb) return res(false);
+    try { const tx = idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, DBKEY); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); }
+    catch (e) { res(false); }
+  });
+}
+function lsGet() { try { return JSON.parse(localStorage.getItem(DBKEY) || 'null'); } catch (e) { return null; } }
+function lsPut(v) { try { localStorage.setItem(DBKEY, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function validDb(d) { return !!d && typeof d === 'object' && Array.isArray(d.clients) && Array.isArray(d.cuts) && Array.isArray(d.expenses); }
+// Two copies (IndexedDB + localStorage). Saves run one after another, newest last.
+function persist() {
+  DB.rev = (DB.rev || 0) + 1;
+  const snap = JSON.parse(JSON.stringify(DB));
+  saving = saving.then(async () => {
+    const a = lsPut(snap);
+    const b = await idbPut(snap);
+    const failed = !a && !b;
+    if (failed && !saveFailed) toast("Couldn't save on this phone. Free up storage, then try again.");
+    saveFailed = failed;
+    updSync();
+  });
+  return saving;
+}
+async function loadDb() {
+  idb = await openIdb();
+  const a = await idbGet(), b = lsGet();
+  const best = [a, b].filter(validDb).sort((x, y) => (y.rev || 0) - (x.rev || 0))[0];
+  if (best) DB = Object.assign({ v: 1, rev: 0, lastBackup: null }, best);
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
+function dbList(tab) { return tab === 'Cuts' ? DB.cuts : DB.expenses; }
+function refresh() {
+  S.clients = DB.clients.filter(x => !x.deleted);
+  S.cuts = DB.cuts.filter(x => !x.deleted);
+  S.expenses = DB.expenses.filter(x => !x.deleted);
+}
+function daysSinceBackup() { return DB.lastBackup ? Math.max(0, Math.floor((Date.now() - Date.parse(DB.lastBackup)) / 864e5)) : null; }
+function backupDue() { const d = daysSinceBackup(); return (S.cuts.length + S.expenses.length) > 0 && (d === null || d >= 7); }
+function updSync() {
+  const el = document.getElementById('sync');
+  if (!el) return;
+  const d = daysSinceBackup();
+  el.className = 'sync' + (saveFailed || backupDue() ? ' wait' : '');
+  el.textContent = saveFailed ? 'Not saved' : d === null ? (backupDue() ? 'Not backed up yet' : 'Saved on phone') : 'Backed up ' + (d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago');
+}
+
+/* ---------- backup and restore ---------- */
+
+function cleanRecords(d) {
+  const okId = v => /^[A-Za-z0-9-]{8,64}$/.test(String(v || ''));
+  const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  const okAmt = v => Number.isInteger(v) && v >= 1 && v <= CFG.max;
+  const clients = d.clients.filter(c => c && okId(c.id) && cleanName(c.name))
+    .map(c => ({ id: String(c.id), name: cleanName(c.name), created: String(c.created || ''), deleted: !!c.deleted }));
+  const ids = new Set(clients.map(c => c.id));
+  const cuts = d.cuts.filter(c => c && okId(c.id) && okDate(c.date) && okAmt(c.amountCents))
+    .map(c => ({ id: String(c.id), date: c.date, clientId: ids.has(c.clientId) ? c.clientId : '', amountCents: c.amountCents, created: String(c.created || ''), deleted: !!c.deleted }));
+  const expenses = d.expenses.filter(x => x && okId(x.id) && okDate(x.date) && okAmt(x.amountCents))
+    .map(x => ({ id: String(x.id), date: x.date, category: CFG.categories.indexOf(x.category) >= 0 ? x.category : 'Other', amountCents: x.amountCents, note: String(x.note || '').replace(/\s+/g, ' ').trim().slice(0, 80), created: String(x.created || ''), deleted: !!x.deleted }));
+  return { clients, cuts, expenses };
+}
+async function backup() {
+  const data = JSON.stringify({ app: 'chair', v: 1, exported: new Date().toISOString(), clients: DB.clients, cuts: DB.cuts, expenses: DB.expenses });
+  const name = 'Chair backup ' + today() + '.json';
+  const blob = new Blob([data], { type: 'application/json' });
+  let shared = false;
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Chair backup' });
+      shared = true;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // closed the share sheet: nothing was backed up
+  }
+  if (!shared) {
+    const a = h('a', { href: URL.createObjectURL(blob), download: name, style: 'display:none' });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  DB.lastBackup = new Date().toISOString();
+  await persist();
+  render();
+  toast('Backup saved. Keep that file somewhere safe.');
+}
+function pickRestore(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let d = null;
+    try { d = JSON.parse(String(r.result)); } catch (e) {}
+    if (!validDb(d) || d.app !== 'chair') { toast("That file isn't a Chair backup."); return; }
+    S.restore = { data: cleanRecords(d), exported: String(d.exported || '').slice(0, 10) };
+    render();
+  };
+  r.onerror = () => toast("Couldn't read that file.");
+  r.readAsText(file);
+}
+async function doRestore() {
+  if (!S.restore) return;
+  const d = S.restore.data;
+  DB.clients = d.clients; DB.cuts = d.cuts; DB.expenses = d.expenses;
+  S.restore = null;
+  refresh();
+  await persist();
+  render();
+  toast('Backup restored');
+}
+
+/* ---------- actions ---------- */
+
+function addClientLocal(name) {
+  const existing = S.clients.find(c => c.name.toLowerCase() === name.toLowerCase());
+  if (existing) return existing.id;
+  const c = { id: uid(), name, created: new Date().toISOString() };
+  DB.clients.push(c);
+  refresh();
+  persist();
+  return c.id;
+}
+
+function saveCut() {
+  const a = S.sel.amount;
+  if (!a) return showErr('cut-err', 'Pick an amount first');
+  if (a > CFG.max) return showErr('cut-err', "That's over " + money(CFG.max) + '. Check the amount.');
+  const e = { id: uid(), date: S.sel.date || today(), clientId: S.sel.client || '', amountCents: a, created: new Date().toISOString() };
+  DB.cuts.push(e);
+  refresh();
+  persist();
+  const who = e.clientId ? nameOf(e.clientId) : 'No name';
+  S.sel = { client: null, amount: null, other: false, date: null };
+  S.query = '';
+  render();
+  toast('Saved ' + money(a) + ' · ' + who, () => undoAdd('Cuts', e.id));
+}
+
+function saveExpense() {
+  const a = parseMoney(S.exp.amt);
+  if (!S.exp.cat) return showErr('exp-err', 'Pick a category first');
+  if (!a) return showErr('exp-err', 'Enter the amount');
+  if (a > CFG.max) return showErr('exp-err', "That's over " + money(CFG.max) + '. Check the amount.');
+  const e = { id: uid(), date: S.exp.date || today(), category: S.exp.cat, amountCents: a, note: S.exp.note.trim().slice(0, 80), created: new Date().toISOString() };
+  DB.expenses.push(e);
+  refresh();
+  persist();
+  S.exp = { cat: null, amt: '', note: '', date: null };
+  render();
+  toast('Saved ' + money(a) + ' · ' + e.category, () => undoAdd('Expenses', e.id));
+}
+
+function undoAdd(tab, id) {
+  const arr = dbList(tab);
+  const i = arr.findIndex(x => x.id === id);
+  if (i >= 0) arr.splice(i, 1);
+  refresh();
+  persist();
+  render();
+}
+
+function deleteEntry(tab, e) {
+  const rec = dbList(tab).find(x => x.id === e.id);
+  if (!rec || rec.deleted) return;
+  rec.deleted = true; // kept on the phone so Undo can bring it back
+  refresh();
+  persist();
+  render();
+  toast('Deleted ' + money(e.amountCents), () => {
+    rec.deleted = false;
+    refresh();
+    persist();
+    render();
+  });
+}
+
+/* ---------- toast ---------- */
+
+let toastT;
+function hideToast() { document.getElementById('toast').hidden = true; }
+function toast(msg, undo) {
+  const t = document.getElementById('toast');
+  t.textContent = '';
+  t.appendChild(h('span', null, msg));
+  if (undo) t.appendChild(h('button', { onclick: () => { hideToast(); undo(); } }, 'Undo'));
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(hideToast, 6000);
+}
+
+/* ---------- stats math ---------- */
+
+function clientStats() {
+  const m = {};
+  S.clients.forEach(c => { m[c.id] = { id: c.id, name: c.name, created: c.created || '', visits: 0, total: 0, dates: [] }; });
+  S.cuts.forEach(c => {
+    const x = c.clientId && m[c.clientId];
+    if (!x) return;
+    x.visits++; x.total += c.amountCents; x.dates.push(c.date);
+  });
+  Object.values(m).forEach(x => {
+    x.dates.sort();
+    x.first = x.dates[0] || null;
+    x.last = x.dates[x.dates.length - 1] || null;
+    const days = [...new Set(x.dates)];
+    const gaps = [];
+    for (let i = 1; i < days.length; i++) gaps.push(dnum(days[i]) - dnum(days[i - 1]));
+    gaps.sort((a, b) => a - b);
+    const mid = Math.floor(gaps.length / 2);
+    x.gap = gaps.length >= 2 ? (gaps.length % 2 ? gaps[mid] : Math.round((gaps[mid - 1] + gaps[mid]) / 2)) : null;
+  });
+  return m;
+}
+
+/* ---------- views ---------- */
+
+function fig(label, value, cls, sub) {
+  return h('div', { class: 'fig' },
+    h('div', { class: 'lab' }, label),
+    h('div', { class: 'fv num' + (cls ? ' ' + cls : '') }, value),
+    sub ? h('div', { class: 'fsub' }, sub) : null);
+}
+
+function chip(label, on, fn, extra) {
+  return h('button', { class: 'chip' + (on ? ' on' : '') + (extra ? ' ' + extra : ''), onclick: fn }, label);
+}
+
+function dateRow(obj) {
+  if (!obj.date) {
+    return h('button', { class: 'link', onclick: () => { obj.date = today(); render(); } }, 'Logging for today · change date');
+  }
+  return h('label', { class: 'daterow' }, 'Date',
+    h('input', { type: 'date', class: 'field', value: obj.date, max: today(), onchange: e => { obj.date = e.target.value || null; } }));
+}
+
+function viewLog() {
+  const t = today();
+  const tc = S.cuts.filter(c => c.date === t);
+  const total = sum(tc);
+  const block = reg(
+    h('div', { class: 'reg-top' }, h('span', { class: 'lab' }, 'Today'), h('span', { id: 'sync', class: 'sync' })),
+    bigNum(money(total)),
+    h('div', { class: 'lab' }, tc.length
+      ? tc.length + (tc.length === 1 ? ' cut' : ' cuts') + ' · ' + money(Math.round(total / tc.length)) + ' avg'
+      : 'No cuts yet today'));
+  const seg = h('div', { class: 'seg' },
+    h('button', { class: S.mode === 'cut' ? 'on' : '', onclick: () => { S.mode = 'cut'; render(); } }, 'Cut'),
+    h('button', { class: S.mode === 'exp' ? 'on' : '', onclick: () => { S.mode = 'exp'; render(); } }, 'Expense'));
+  const nudge = backupDue()
+    ? h('div', { class: 'nudge' }, h('span', null, daysSinceBackup() === null ? 'Back up your records' : 'Last backup ' + daysSinceBackup() + ' days ago'), h('button', { onclick: backup }, 'Back up'))
+    : null;
+  return [block, nudge, seg, S.mode === 'cut' ? cutForm() : expForm(), recentList()];
+}
+
+function fillChips(el) {
+  el.textContent = '';
+  const q = S.query.trim().toLowerCase();
+  const last = {};
+  S.cuts.forEach(c => { if (c.clientId && (!last[c.clientId] || c.date > last[c.clientId])) last[c.clientId] = c.date; });
+  const key = c => last[c.id] || (c.created || '').slice(0, 10);
+  let list = (q ? S.clients.filter(c => c.name.toLowerCase().includes(q)) : S.clients.slice())
+    .sort((a, b) => key(b).localeCompare(key(a)))
+    .slice(0, q ? 8 : 6);
+  if (S.sel.client && !list.some(c => c.id === S.sel.client)) {
+    const c = S.clients.find(x => x.id === S.sel.client);
+    if (c) list.unshift(c);
+  }
+  if (!q) el.appendChild(chip('No name', !S.sel.client, () => { S.sel.client = null; fillChips(el); }));
+  list.forEach(c => el.appendChild(chip(c.name, S.sel.client === c.id, () => { S.sel.client = c.id; S.query = ''; render(); })));
+  const typed = cleanName(S.query);
+  if (typed && !S.clients.some(c => c.name.toLowerCase() === typed.toLowerCase())) {
+    el.appendChild(chip('+ Add “' + typed + '”', false, () => { S.sel.client = addClientLocal(typed); S.query = ''; render(); }, 'chip-add'));
+  }
+}
+
+function cutForm() {
+  const chips = h('div', { class: 'chips' });
+  const search = h('input', {
+    type: 'search', class: 'field', placeholder: 'Find or add a client', autocomplete: 'off',
+    autocapitalize: 'words', enterkeyhint: 'done',
+    oninput: e => { S.query = e.target.value; fillChips(chips); }
+  });
+  search.value = S.query;
+  fillChips(chips);
+  const keys = h('div', { class: 'keys' },
+    CFG.presets.map(d => h('button', {
+      class: 'key num' + (!S.sel.other && S.sel.amount === d * 100 ? ' on' : ''),
+      onclick: () => { S.sel.amount = d * 100; S.sel.other = false; render(); }
+    }, '$' + d)),
+    h('button', {
+      class: 'key key-other' + (S.sel.other ? ' on' : ''),
+      onclick: () => { S.sel.other = true; S.sel.amount = null; render(); focusLater('#other'); }
+    }, 'Other'));
+  let other = null;
+  if (S.sel.other) {
+    other = h('input', { id: 'other', class: 'field big-field num', type: 'text', inputmode: 'decimal', placeholder: '$0',
+      oninput: e => { S.sel.amount = parseMoney(e.target.value); } });
+    if (S.sel.amount) other.value = (S.sel.amount / 100).toString();
+  }
+  return h('section', { class: 'pane' },
+    h('h3', null, 'Who'), search, chips,
+    h('h3', null, 'Paid'), keys, other,
+    dateRow(S.sel),
+    h('p', { class: 'err', id: 'cut-err', role: 'alert' }),
+    h('button', { class: 'save', onclick: saveCut }, 'Save cut'));
+}
+
+function expForm() {
+  const cats = h('div', { class: 'cats' },
+    CFG.categories.map(c => chip(c, S.exp.cat === c, () => { S.exp.cat = c; render(); })));
+  const amt = h('input', { class: 'field big-field num', type: 'text', inputmode: 'decimal', placeholder: '$0',
+    oninput: e => { S.exp.amt = e.target.value; } });
+  amt.value = S.exp.amt;
+  const note = h('input', { class: 'field', type: 'text', placeholder: 'Note, like "new clipper blades"', maxlength: '80',
+    oninput: e => { S.exp.note = e.target.value; } });
+  note.value = S.exp.note;
+  return h('section', { class: 'pane' },
+    h('h3', null, 'What for'), cats,
+    h('h3', null, 'Amount'), amt,
+    h('h3', null, 'Note'), note,
+    dateRow(S.exp),
+    h('p', { class: 'err', id: 'exp-err', role: 'alert' }),
+    h('button', { class: 'save', onclick: saveExpense }, 'Save expense'));
+}
+
+function entryRow(tab, e, label, sub) {
+  return h('div', { class: 'row' },
+    h('div', null, h('div', { class: 'rname' }, label), h('div', { class: 'rsub' }, sub)),
+    h('div', { class: 'right' },
+      h('span', { class: 'ramt num' + (tab === 'Expenses' ? ' out' : '') }, (tab === 'Expenses' ? '−' : '') + money(e.amountCents)),
+      h('button', { class: 'del', 'aria-label': 'Delete ' + label, onclick: () => deleteEntry(tab, e) }, 'Delete')));
+}
+
+function recentList() {
+  const items = S.cuts.map(c => ({ tab: 'Cuts', e: c, label: c.clientId ? nameOf(c.clientId) : 'No name', sub: 'Cut' }))
+    .concat(S.expenses.map(x => ({ tab: 'Expenses', e: x, label: x.category, sub: 'Expense' + (x.note ? ' · ' + x.note : '') })))
+    .sort((a, b) => String(b.e.created).localeCompare(String(a.e.created)))
+    .slice(0, 8);
+  return h('section', { class: 'pane' },
+    h('h3', null, 'Recent'),
+    items.length
+      ? items.map(it => entryRow(it.tab, it.e, it.label, it.sub + ' · ' + dateLabel(it.e.date)))
+      : h('p', { class: 'muted' }, 'Nothing logged yet.'));
+}
+
+function viewClients() {
+  const st = clientStats();
+  const list = h('div');
+  const fill = () => {
+    list.textContent = '';
+    const q = S.cquery.trim().toLowerCase();
+    const rows = Object.values(st)
+      .filter(x => !q || x.name.toLowerCase().includes(q))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    if (!rows.length) {
+      list.appendChild(h('p', { class: 'muted' }, S.clients.length ? 'No client by that name.' : 'No clients yet. Add one when you log a cut.'));
+      return;
+    }
+    rows.forEach(x => list.appendChild(h('button', {
+      class: 'row', onclick: () => { S.detail = x.id; render(); window.scrollTo(0, 0); }
+    },
+      h('div', null,
+        h('div', { class: 'rname' }, x.name),
+        h('div', { class: 'rsub' }, x.visits ? x.visits + (x.visits === 1 ? ' visit' : ' visits') + ' · last ' + ago(x.last) : 'No visits yet')),
+      h('span', { class: 'ramt num' }, money(x.total)))));
+  };
+  const search = h('input', { type: 'search', class: 'field', placeholder: 'Search clients', autocomplete: 'off',
+    oninput: e => { S.cquery = e.target.value; fill(); } });
+  search.value = S.cquery;
+  fill();
+  return [
+    h('header', { class: 'head' }, h('h1', null, 'Clients'), h('span', { class: 'lab' }, S.clients.length + ' total')),
+    h('section', { class: 'pane' }, search, list)
+  ];
+}
+
+function viewClient(id) {
+  const x = clientStats()[id];
+  if (!x) { S.detail = null; return viewClients(); }
+  const hist = S.cuts.filter(c => c.clientId === id)
+    .sort((a, b) => b.date.localeCompare(a.date) || String(b.created).localeCompare(String(a.created)));
+  return [
+    h('header', { class: 'head' }, h('button', { class: 'back', onclick: () => { S.detail = null; render(); } }, '← All clients')),
+    reg(h('div', { class: 'lab' }, 'Client'), h('div', { class: 'big name' }, x.name)),
+    h('section', { class: 'figs' },
+      fig('Visits', String(x.visits)),
+      fig('Total paid', money(x.total)),
+      fig('Avg per visit', x.visits ? money(Math.round(x.total / x.visits)) : '—'),
+      fig('Last visit', x.last ? ago(x.last) : '—', x.last ? 'fv-sm' : ''),
+      fig('Usual gap', x.gap != null ? x.gap + ' days' : 'Needs 3 visits', x.gap != null ? '' : 'fv-sm'),
+      fig('First visit', x.first ? dateLabel(x.first) : '—', 'fv-sm')),
+    h('section', { class: 'pane' },
+      h('h3', null, 'Visits'),
+      hist.length ? hist.map(c => entryRow('Cuts', c, dateLabel(c.date), 'Cut')) : h('p', { class: 'muted' }, 'No visits yet.'))
+  ];
+}
+
+function weekChart() {
+  const mon = new Date(); mon.setHours(12, 0, 0, 0);
+  mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+  const weeks = [];
+  for (let i = 11; i >= 0; i--) { const d = new Date(mon); d.setDate(d.getDate() - 7 * i); weeks.push({ start: ymd(d), rev: 0 }); }
+  const idx = {};
+  weeks.forEach((w, i) => { idx[w.start] = i; });
+  S.cuts.forEach(c => { const k = weekOf(c.date); if (k in idx) weeks[idx[k]].rev += c.amountCents; });
+  const max = Math.max(1, ...weeks.map(w => w.rev));
+  const best = weeks.reduce((b, w) => (w.rev > b.rev ? w : b), weeks[0]);
+  const now = weeks[weeks.length - 1];
+  const cols = weeks.map(w => h('div', { class: 'col' },
+    (w === now || (w === best && best.rev > 0)) ? h('span', { class: 'bv num' }, money(w.rev)) : null,
+    h('div', { class: 'bar' + (w === now ? ' now' : (w === best && best.rev > 0 ? ' best' : '')), style: 'height:' + Math.max(1, Math.round(w.rev / max * 82)) + '%' })));
+  return h('section', { class: 'pane' },
+    h('h3', null, 'Money in, last 12 weeks'),
+    h('div', { class: 'chart', role: 'img', 'aria-label': 'Weekly money in for the last 12 weeks. This week ' + money(now.rev) + ', best week ' + money(best.rev) + '.' }, cols),
+    h('div', { class: 'axis' }, h('span', null, 'Week of ' + dateLabel(weeks[0].start)), h('span', null, 'This week')));
+}
+
+function catBars(exps) {
+  const tot = {};
+  exps.forEach(e => { tot[e.category] = (tot[e.category] || 0) + e.amountCents; });
+  const rows = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+  const max = rows.length ? tot[rows[0]] : 1;
+  return h('section', { class: 'pane' },
+    h('h3', null, 'Where money went'),
+    rows.length
+      ? rows.map(k => h('div', { class: 'cbar' },
+          h('span', null, k), h('span', { class: 'num' }, money(tot[k])),
+          h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + Math.round(tot[k] / max * 100) + '%' }))))
+      : h('p', { class: 'muted' }, 'No expenses in this period.'));
+}
+
+function topClients(cuts) {
+  const g = {};
+  cuts.forEach(c => {
+    if (!c.clientId) return;
+    g[c.clientId] = g[c.clientId] || { id: c.clientId, total: 0, visits: 0 };
+    g[c.clientId].total += c.amountCents; g[c.clientId].visits++;
+  });
+  const rows = Object.values(g).sort((a, b) => b.total - a.total).slice(0, 5);
+  return h('section', { class: 'pane' },
+    h('h3', null, 'Top clients'),
+    rows.length
+      ? rows.map(r => h('button', { class: 'row', onclick: () => { S.view = 'clients'; S.detail = r.id; render(); window.scrollTo(0, 0); } },
+          h('div', null, h('div', { class: 'rname' }, nameOf(r.id)), h('div', { class: 'rsub' }, r.visits + (r.visits === 1 ? ' visit' : ' visits'))),
+          h('span', { class: 'ramt num' }, money(r.total))))
+      : h('p', { class: 'muted' }, 'No named cuts in this period.'));
+}
+
+function viewStats() {
+  const t = today(), start = periodStart(S.period);
+  const inP = e => e.date >= start && e.date <= t;
+  const cuts = S.cuts.filter(inP), exps = S.expenses.filter(inP);
+  const rev = sum(cuts), out = sum(exps), profit = rev - out;
+  const first = {};
+  S.cuts.forEach(c => { if (c.clientId && (!first[c.clientId] || c.date < first[c.clientId])) first[c.clientId] = c.date; });
+  const named = cuts.filter(c => c.clientId);
+  const repeat = named.filter(c => c.date > first[c.clientId]).length;
+  const newClients = Object.keys(first).filter(id => first[id] >= start && first[id] <= t).length;
+  const labels = { week: 'this week', month: 'this month', year: 'this year', all: 'all time' };
+  return [
+    h('header', { class: 'head' }, h('h1', null, 'Stats')),
+    h('div', { class: 'seg seg4' },
+      [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All']].map(p =>
+        h('button', { class: S.period === p[0] ? 'on' : '', onclick: () => { S.period = p[0]; render(); } }, p[1]))),
+    reg(
+      h('div', { class: 'lab' }, 'Profit ' + labels[S.period]),
+      bigNum(money(profit), profit < 0 ? 'neg' : ''),
+      h('div', { class: 'lab' }, money(rev) + ' in · ' + money(out) + ' out')),
+    h('section', { class: 'figs' },
+      fig('Cuts', String(cuts.length)),
+      fig('Avg per cut', cuts.length ? money(Math.round(rev / cuts.length)) : '—'),
+      fig('From regulars', named.length ? Math.round(repeat / named.length * 100) + '%' : '—', '', 'Named cuts by returning clients'),
+      fig('New clients', String(newClients), '', 'First visit in this period')),
+    weekChart(),
+    catBars(exps),
+    topClients(cuts),
+    backupPane()
+  ];
+}
+
+function backupPane() {
+  const d = daysSinceBackup();
+  const input = h('input', { id: 'restore-file', type: 'file', accept: '.json,application/json', style: 'display:none',
+    onchange: e => { pickRestore(e.target.files && e.target.files[0]); e.target.value = ''; } });
+  let confirmBox = null;
+  if (S.restore) {
+    const r = S.restore.data;
+    confirmBox = h('div', { class: 'confirm', role: 'alert' },
+      h('p', { style: 'margin:0 0 10px;font-weight:600' }, 'Replace everything on this phone with the backup' + (S.restore.exported ? ' from ' + dateLabel(S.restore.exported) : '') + '?'),
+      h('p', { class: 'rsub', style: 'margin:0 0 12px' }, r.cuts.filter(x => !x.deleted).length + ' cuts, ' + r.expenses.filter(x => !x.deleted).length + ' expenses, ' + r.clients.filter(x => !x.deleted).length + ' clients. What is on the phone now will be replaced.'),
+      h('button', { class: 'save', onclick: doRestore }, 'Replace with backup'),
+      h('button', { class: 'btn2', onclick: () => { S.restore = null; render(); } }, 'Cancel'));
+  }
+  return h('section', { class: 'pane' },
+    h('h3', null, 'Backup'),
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'Your records are saved only on this phone. ' + (d === null ? 'You haven’t backed up yet.' : 'Last backup: ' + (d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago') + '.') + ' Back up once a week and AirDrop or text the file somewhere safe.'),
+    h('button', { class: 'save', onclick: backup }, 'Back up now'),
+    input,
+    h('button', { class: 'btn2', onclick: () => document.getElementById('restore-file').click() }, 'Restore from a backup'),
+    confirmBox);
+}
+
+function isIOS() { return /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandalone() { return window.navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function gateView() {
+  return [
+    reg(h('div', { class: 'lab' }, 'Set up'), h('div', { class: 'big name' }, 'Chair')),
+    h('section', { class: 'pane' },
+      h('h3', null, 'Put Chair on your home screen first'),
+      h('ol', { class: 'steps' },
+        h('li', null, 'Tap the Share button in Safari (the square with the arrow).'),
+        h('li', null, 'Tap Add to Home Screen, then Add.'),
+        h('li', null, 'From now on, open Chair from your home screen.')),
+      h('p', { class: 'muted' }, 'Your records live inside the home screen app. Anything logged here in Safari is kept separately and won’t show up there.'),
+      h('button', { class: 'link', onclick: () => { S.override = true; render(); } }, 'Use it in Safari anyway'))
+  ];
+}
+
+function loadingView() {
+  return reg(
+    h('div', { class: 'lab' }, 'Today'),
+    h('div', { class: 'big num', style: 'font-size:76px' }, '—'),
+    S.loadError
+      ? [h('p', { class: 'err' }, "Couldn't open your records. Close the app and open it again."),
+         h('button', { class: 'save', onclick: load }, 'Try again')]
+      : h('div', { class: 'lab' }, 'Loading…'));
+}
+
+function render() {
+  const app = document.getElementById('app');
+  app.textContent = '';
+  let parts;
+  const gated = isIOS() && !isStandalone() && !S.override;
+  document.body.classList.toggle('gate', gated);
+  if (gated) parts = gateView();
+  else if (!S.loaded) parts = loadingView();
+  else if (S.view === 'log') parts = viewLog();
+  else if (S.view === 'clients') parts = S.detail ? viewClient(S.detail) : viewClients();
+  else parts = viewStats();
+  [].concat(parts).forEach(p => { if (p) app.appendChild(p); });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === S.view));
+  updSync();
+}
+
+/* ---------- start ---------- */
+
+async function load() {
+  S.loadError = null;
+  render();
+  try {
+    await loadDb();
+    refresh();
+    S.loaded = true;
+  } catch (e) {
+    S.loadError = String((e && e.message) || e);
+  }
+  render();
+}
+
+document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => {
+  S.view = b.dataset.view; S.detail = null; render(); window.scrollTo(0, 0);
+}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.loaded) render(); });
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+load();
+</script>
+</body>
+</html>
