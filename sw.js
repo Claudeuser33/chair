@@ -1,5 +1,5 @@
 // Keeps Chair working with no signal. Own files: network first (so updates arrive), cache when offline.
-const C = 'chair-v4';
+const C = 'chair-v5';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   // Cache each file on its own, so one missing file can't stop the app from working offline.

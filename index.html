@@ -60,9 +60,9 @@ h3{font-size:14px;font-weight:500;color:var(--mu);margin:24px 0 10px}
 .chip{min-height:44px;padding:0 15px;background:var(--tint);border:0;border-radius:10px;font-weight:500;font-size:16px;color:var(--ink)}
 .chip.on{background:var(--blue);color:#fff;font-weight:600}
 .chip-add{background:#fff;border:2px dashed var(--soft);color:var(--blue);font-weight:600}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .key{height:68px;background:#fff;border:2px solid var(--line);border-radius:10px;font-size:28px;line-height:1;color:var(--blue)}
-.key-other{font-family:'Libre Franklin',sans-serif;font-size:16px;font-weight:600;color:var(--ink)}
+.key-other{font-family:'Libre Franklin',sans-serif;font-size:16px;font-weight:600;color:var(--ink);grid-column:1/-1;height:52px}
 .key.on{background:var(--red);border-color:var(--red);color:#fff}
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cats .chip{width:100%;text-align:left}
@@ -130,7 +130,7 @@ body.gate nav{display:none}
 <div id="toast" hidden></div>
 
 <script>
-const CFG = { presets: [15, 25, 35, 40, 45], categories: ['Supplies', 'Products', 'Tools', 'Rent and utilities', 'Marketing', 'Other'], max: 100000, maxExp: 1000000 };
+const CFG = { presets: [15, 20, 25, 30], categories: ['Supplies', 'Products', 'Tools', 'Rent and utilities', 'Marketing', 'Other'], max: 100000, maxExp: 1000000 };
 
 const S = {
   clients: [], cuts: [], expenses: [], loaded: false, loadError: null,
