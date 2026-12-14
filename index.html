@@ -75,7 +75,9 @@ h3{font-size:14px;font-weight:500;color:var(--mu);margin:24px 0 10px}
 .reg .save{background:#fff;color:var(--blue);margin-top:12px}
 .save:active,.key:active,.chip:active{transform:scale(.98)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
-.rname{font-weight:600}
+.row>div:first-child{min-width:0;flex:1}
+.row>.right{flex:none}
+.rname{font-weight:600;overflow-wrap:anywhere}
 .rsub{font-size:14px;color:var(--mu)}
 .ramt{font-size:22px;white-space:nowrap;color:var(--blue)}
 .ramt.out{color:var(--ink)}
@@ -85,7 +87,7 @@ h3{font-size:14px;font-weight:500;color:var(--mu);margin:24px 0 10px}
 .figs{display:grid;grid-template-columns:1fr 1fr;margin-top:4px}
 .fig{padding:12px 20px;border-bottom:1px solid var(--line);min-width:0}
 .fig:nth-child(odd){border-right:1px solid var(--line)}
-.fv{font-size:30px;line-height:1.1;margin-top:4px;color:var(--blue)}
+.fv{font-size:30px;line-height:1.1;margin-top:4px;color:var(--blue);overflow-wrap:anywhere}
 .fv-sm{font-family:'Libre Franklin',sans-serif;font-size:17px;font-weight:600;margin-top:10px;color:var(--ink)}
 .fsub{font-size:13px;color:var(--mu);margin-top:4px}
 .chart{display:flex;align-items:flex-end;gap:5px;height:150px}
@@ -94,6 +96,8 @@ h3{font-size:14px;font-weight:500;color:var(--mu);margin:24px 0 10px}
 .bar.best{background:var(--blue)}
 .bar.now{background:var(--red)}
 .bv{font-size:12px;margin-bottom:4px;white-space:nowrap;color:var(--ink)}
+.col:first-child .bv{align-self:flex-start}
+.col:last-child .bv{align-self:flex-end}
 .axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-top:8px}
 .cbar{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .cbar .num{font-size:18px;color:var(--ink)}
@@ -126,7 +130,7 @@ body.gate nav{display:none}
 <div id="toast" hidden></div>
 
 <script>
-const CFG = { presets: [15, 25, 35, 40, 45], categories: ['Supplies', 'Products', 'Tools', 'Rent and utilities', 'Marketing', 'Other'], max: 100000 };
+const CFG = { presets: [15, 25, 35, 40, 45], categories: ['Supplies', 'Products', 'Tools', 'Rent and utilities', 'Marketing', 'Other'], max: 100000, maxExp: 1000000 };
 
 const S = {
   clients: [], cuts: [], expenses: [], loaded: false, loadError: null,
@@ -286,13 +290,13 @@ function updSync() {
 function cleanRecords(d) {
   const okId = v => /^[A-Za-z0-9-]{8,64}$/.test(String(v || ''));
   const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
-  const okAmt = v => Number.isInteger(v) && v >= 1 && v <= CFG.max;
+  const okAmt = (v, m) => Number.isInteger(v) && v >= 1 && v <= m;
   const clients = d.clients.filter(c => c && okId(c.id) && cleanName(c.name))
     .map(c => ({ id: String(c.id), name: cleanName(c.name), created: String(c.created || ''), deleted: !!c.deleted }));
   const ids = new Set(clients.map(c => c.id));
-  const cuts = d.cuts.filter(c => c && okId(c.id) && okDate(c.date) && okAmt(c.amountCents))
+  const cuts = d.cuts.filter(c => c && okId(c.id) && okDate(c.date) && okAmt(c.amountCents, CFG.max))
     .map(c => ({ id: String(c.id), date: c.date, clientId: ids.has(c.clientId) ? c.clientId : '', amountCents: c.amountCents, created: String(c.created || ''), deleted: !!c.deleted }));
-  const expenses = d.expenses.filter(x => x && okId(x.id) && okDate(x.date) && okAmt(x.amountCents))
+  const expenses = d.expenses.filter(x => x && okId(x.id) && okDate(x.date) && okAmt(x.amountCents, CFG.maxExp))
     .map(x => ({ id: String(x.id), date: x.date, category: CFG.categories.indexOf(x.category) >= 0 ? x.category : 'Other', amountCents: x.amountCents, note: String(x.note || '').replace(/\s+/g, ' ').trim().slice(0, 80), created: String(x.created || ''), deleted: !!x.deleted }));
   return { clients, cuts, expenses };
 }
@@ -361,6 +365,7 @@ function saveCut() {
   const a = S.sel.amount;
   if (!a) return showErr('cut-err', 'Pick an amount first');
   if (a > CFG.max) return showErr('cut-err', "That's over " + money(CFG.max) + '. Check the amount.');
+  if (S.sel.date && S.sel.date > today()) return showErr('cut-err', "That date hasn't happened yet. Pick today or earlier.");
   const e = { id: uid(), date: S.sel.date || today(), clientId: S.sel.client || '', amountCents: a, created: new Date().toISOString() };
   DB.cuts.push(e);
   refresh();
@@ -376,7 +381,8 @@ function saveExpense() {
   const a = parseMoney(S.exp.amt);
   if (!S.exp.cat) return showErr('exp-err', 'Pick a category first');
   if (!a) return showErr('exp-err', 'Enter the amount');
-  if (a > CFG.max) return showErr('exp-err', "That's over " + money(CFG.max) + '. Check the amount.');
+  if (a > CFG.maxExp) return showErr('exp-err', "That's over " + money(CFG.maxExp) + '. Check the amount.');
+  if (S.exp.date && S.exp.date > today()) return showErr('exp-err', "That date hasn't happened yet. Pick today or earlier.");
   const e = { id: uid(), date: S.exp.date || today(), category: S.exp.cat, amountCents: a, note: S.exp.note.trim().slice(0, 80), created: new Date().toISOString() };
   DB.expenses.push(e);
   refresh();
@@ -453,7 +459,7 @@ function clientStats() {
 function fig(label, value, cls, sub) {
   return h('div', { class: 'fig' },
     h('div', { class: 'lab' }, label),
-    h('div', { class: 'fv num' + (cls ? ' ' + cls : '') }, value),
+    h('div', { class: 'fv num' + (cls ? ' ' + cls : ''), style: cls ? null : 'font-size:' + (String(value).length <= 6 ? 30 : String(value).length <= 8 ? 25 : String(value).length <= 10 ? 21 : 18) + 'px' }, value),
     sub ? h('div', { class: 'fsub' }, sub) : null);
 }
 
