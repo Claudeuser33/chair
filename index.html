@@ -345,7 +345,14 @@ function autoAgo() {
   const m = Math.floor((Date.now() - at) / 60000);
   return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' hr ago' : Math.floor(m / 1440) + (m < 2880 ? ' day ago' : ' days ago');
 }
-function backupDue() { const d = daysSinceBackup(); return (S.cuts.length + S.expenses.length) > 0 && (d === null || d >= 7); }
+function backupDue() {
+  if ((S.cuts.length + S.expenses.length) === 0) return false;
+  const d = daysSinceBackup();
+  if (d !== null) return d >= 7;
+  // Never backed up: give automatic backup 2 days before nagging (no red flash on the first save)
+  const first = Math.min(...S.cuts.concat(S.expenses).map(x => { const t = Date.parse(x.created || ''); return isFinite(t) ? t : 0; }));
+  return Date.now() - first >= 2 * 864e5;
+}
 function updSync() {
   const el = document.getElementById('sync');
   if (!el) return;
