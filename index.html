@@ -260,6 +260,7 @@ function persist() {
     saveFailed = failed;
     updSync();
   });
+  scheduleSync(12000);
   return saving;
 }
 async function loadDb() {
@@ -268,21 +269,93 @@ async function loadDb() {
   const best = [a, b].filter(validDb).sort((x, y) => (y.rev || 0) - (x.rev || 0))[0];
   if (best) DB = Object.assign({ v: 1, rev: 0, lastBackup: null }, best);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (!DB.cloud || !/^[a-f0-9]{32}$/.test(DB.cloud.id || '') || !/^[a-f0-9]{64}$/.test(DB.cloud.secret || '')) {
+    DB.cloud = { id: randHex(16), secret: randHex(32) };
+    await persist();
+  }
 }
+
+/* ---------- automatic backup (to Jackson's private Netlify storage) ---------- */
+
+const CLOUD_URL = 'https://chair-backup-jm.netlify.app/api/backup';
+const CLOUDKEY = 'chair-cloud-v1';
+let syncT = null, syncing = false, syncAgain = false, syncFails = 0, syncStopped = false;
+function randHex(n) {
+  const a = new Uint8Array(n);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+function cloudGet() { try { return JSON.parse(localStorage.getItem(CLOUDKEY) || 'null') || {}; } catch (e) { return {}; } }
+function cloudPut(c) { try { localStorage.setItem(CLOUDKEY, JSON.stringify(c)); } catch (e) {} }
+function cloudPending() { return (DB.rev || 0) > (cloudGet().sentRev || 0); }
+function scheduleSync(ms) {
+  clearTimeout(syncT);
+  syncT = setTimeout(syncNow, ms);
+}
+function canSync() {
+  if (!S.loaded || !DB.cloud || syncStopped) return false;
+  if (isIOS() && !isStandalone() && !S.override) return false; // Safari copy before setup: not the real app
+  if ((DB.cuts.length + DB.expenses.length + DB.clients.length) === 0) return false;
+  return true;
+}
+async function syncNow(leaving) {
+  clearTimeout(syncT);
+  if (!canSync() || !cloudPending()) return;
+  if (syncing) { syncAgain = true; return; }
+  if (navigator.onLine === false) return; // the 'online' event retries
+  syncing = true; syncAgain = false;
+  const rev = DB.rev;
+  const body = JSON.stringify({ device: DB.cloud.id, secret: DB.cloud.secret, rev, data: { clients: DB.clients, cuts: DB.cuts, expenses: DB.expenses } });
+  let ok = false, stop = false;
+  try {
+    const r = await fetch(CLOUD_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: !!leaving && body.length < 60000, cache: 'no-store' });
+    ok = r.ok;
+    if (r.status === 403 || r.status === 413) stop = syncStopped = true; // refused: stop until the app is reopened; the manual reminder takes over
+  } catch (e) {}
+  syncing = false;
+  const c = cloudGet();
+  if (ok) {
+    if (rev > (c.sentRev || 0)) { c.sentRev = rev; c.at = new Date().toISOString(); }
+    cloudPut(c); syncFails = 0;
+  } else {
+    syncFails++;
+  }
+  updSync();
+  if (S.view === 'stats') render();
+  else if (!backupDue()) { const n = document.querySelector('.nudge'); if (n) n.remove(); }
+  if (ok && (syncAgain || cloudPending())) scheduleSync(2000);
+  else if (!ok && !stop) scheduleSync(Math.min(30000 * Math.pow(2, syncFails - 1), 15 * 60000));
+}
+window.addEventListener('online', () => scheduleSync(1500));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(syncT); syncNow(true); } });
 function dbList(tab) { return tab === 'Cuts' ? DB.cuts : DB.expenses; }
 function refresh() {
   S.clients = DB.clients.filter(x => !x.deleted);
   S.cuts = DB.cuts.filter(x => !x.deleted);
   S.expenses = DB.expenses.filter(x => !x.deleted);
 }
-function daysSinceBackup() { return DB.lastBackup ? Math.max(0, Math.floor((Date.now() - Date.parse(DB.lastBackup)) / 864e5)) : null; }
+function lastSafe() {
+  const t = [DB.lastBackup, cloudGet().at].filter(Boolean).map(Date.parse).filter(isFinite);
+  return t.length ? Math.max(...t) : null;
+}
+function daysSinceBackup() { const t = lastSafe(); return t === null ? null : Math.max(0, Math.floor((Date.now() - t) / 864e5)); }
+function autoAgo() {
+  const at = Date.parse(cloudGet().at || '');
+  if (!isFinite(at)) return null;
+  const m = Math.floor((Date.now() - at) / 60000);
+  return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' hr ago' : Math.floor(m / 1440) + (m < 2880 ? ' day ago' : ' days ago');
+}
 function backupDue() { const d = daysSinceBackup(); return (S.cuts.length + S.expenses.length) > 0 && (d === null || d >= 7); }
 function updSync() {
   const el = document.getElementById('sync');
   if (!el) return;
   const d = daysSinceBackup();
   el.className = 'sync' + (saveFailed || backupDue() ? ' wait' : '');
-  el.textContent = saveFailed ? 'Not saved' : d === null ? (backupDue() ? 'Not backed up yet' : 'Saved on phone') : 'Backed up ' + (d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago');
+  const auto = autoAgo();
+  el.textContent = saveFailed ? 'Not saved'
+    : backupDue() ? (d === null ? 'Not backed up yet' : 'Backup ' + d + ' days old')
+    : (auto && !cloudPending()) ? 'Backed up ' + auto
+    : 'Saved on phone';
 }
 
 /* ---------- backup and restore ---------- */
@@ -721,7 +794,6 @@ function viewStats() {
 }
 
 function backupPane() {
-  const d = daysSinceBackup();
   const input = h('input', { id: 'restore-file', type: 'file', accept: '.json,application/json', style: 'display:none',
     onchange: e => { pickRestore(e.target.files && e.target.files[0]); e.target.value = ''; } });
   let confirmBox = null;
@@ -735,8 +807,10 @@ function backupPane() {
   }
   return h('section', { class: 'pane' },
     h('h3', null, 'Backup'),
-    h('p', { class: 'muted', style: 'margin-top:0' }, 'Your records are saved only on this phone. ' + (d === null ? 'You haven’t backed up yet.' : 'Last backup: ' + (d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago') + '.') + ' Back up once a week and AirDrop or text the file somewhere safe.'),
-    h('button', { class: 'save', onclick: backup }, 'Back up now'),
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'Chair backs up by itself whenever you have signal. ' + (autoAgo() ? 'Last automatic backup: ' + autoAgo() + (cloudPending() ? ' (newer changes will back up once you have signal).' : '.') : 'It hasn’t backed up yet. It will once you have signal.')),
+    backupDue() ? h('p', { class: 'muted' }, 'Automatic backup hasn’t worked for a while. Save a copy below to be safe.') : null,
+    DB.lastBackup ? h('p', { class: 'muted' }, 'Last copy saved to Files: ' + ago(ymd(new Date(DB.lastBackup))) + '.') : null,
+    h('button', { class: backupDue() ? 'save' : 'btn2', onclick: backup }, 'Save a copy to Files'),
     input,
     h('button', { class: 'btn2', onclick: () => document.getElementById('restore-file').click() }, 'Restore from a backup'),
     confirmBox);
@@ -793,6 +867,7 @@ async function load() {
     await loadDb();
     refresh();
     S.loaded = true;
+    scheduleSync(2500);
   } catch (e) {
     S.loadError = String((e && e.message) || e);
   }
