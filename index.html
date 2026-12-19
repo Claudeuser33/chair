@@ -83,6 +83,14 @@ h3{font-size:14px;font-weight:500;color:var(--mu);margin:24px 0 10px}
 .ramt.out{color:var(--ink)}
 .right{display:flex;align-items:center;gap:12px}
 .del{background:#fff;border:2px solid var(--line);border-radius:8px;height:44px;padding:0 12px;color:var(--mu);font-size:14px;font-weight:600}
+.paid{background:var(--blue);border:0;border-radius:8px;height:44px;padding:0 12px;color:#fff;font-size:14px;font-weight:700}
+.ramt.owe{color:var(--red)}
+.otag{color:var(--red);font-weight:700}
+.chip.owe{display:block;margin:12px 0 6px;background:#fff;border:2px solid var(--line)}
+.chip.owe.on{background:var(--red);border-color:var(--red);color:#fff}
+.owedbar{margin:12px 12px 0;width:calc(100% - 24px);padding:12px 14px;border:2px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;font-size:15px;font-weight:600;color:var(--ink);text-align:left}
+.owedbar b{color:var(--red);font-size:18px}
+.bigowe{color:var(--red);font-weight:700;margin-top:6px}
 .muted{color:var(--mu);font-size:15px;margin:8px 0 16px}
 .figs{display:grid;grid-template-columns:1fr 1fr;margin-top:4px}
 .fig{padding:12px 20px;border-bottom:1px solid var(--line);min-width:0}
@@ -135,7 +143,7 @@ const CFG = { presets: [15, 20, 25, 30], categories: ['Supplies', 'Products', 'T
 const S = {
   clients: [], cuts: [], expenses: [], loaded: false, loadError: null,
   view: 'log', mode: 'cut',
-  sel: { client: null, amount: null, other: false, date: null },
+  sel: { client: null, amount: null, other: false, date: null, owe: false },
   exp: { cat: null, amt: '', note: '', date: null },
   query: '', cquery: '', period: 'month', detail: null, restore: null, override: false
 };
@@ -162,6 +170,11 @@ const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.get
 const today = () => ymd(new Date());
 const dnum = s => { const p = s.split('-').map(Number); return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5); };
 const sum = arr => arr.reduce((a, x) => a + x.amountCents, 0);
+/* Debts: a cut with unpaid:true is owed. When paid it gets paidOn (the day the money came in). */
+const isOwed = c => c.unpaid === true;
+const paidDate = c => c.paidOn || c.date;
+const cashBetween = (from, to) => S.cuts.filter(c => !isOwed(c) && paidDate(c) >= from && paidDate(c) <= to);
+const owedTotal = () => sum(S.cuts.filter(isOwed));
 function money(c) {
   const neg = c < 0, a = Math.abs(Math.round(c)), whole = a % 100 === 0;
   return (neg ? '−' : '') + '$' + (a / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
@@ -375,7 +388,12 @@ function cleanRecords(d) {
     .map(c => ({ id: String(c.id), name: cleanName(c.name), created: String(c.created || ''), deleted: !!c.deleted }));
   const ids = new Set(clients.map(c => c.id));
   const cuts = d.cuts.filter(c => c && okId(c.id) && okDate(c.date) && okAmt(c.amountCents, CFG.max))
-    .map(c => ({ id: String(c.id), date: c.date, clientId: ids.has(c.clientId) ? c.clientId : '', amountCents: c.amountCents, created: String(c.created || ''), deleted: !!c.deleted }));
+    .map(c => {
+      const o = { id: String(c.id), date: c.date, clientId: ids.has(c.clientId) ? c.clientId : '', amountCents: c.amountCents, created: String(c.created || ''), deleted: !!c.deleted };
+      if (c.unpaid === true) o.unpaid = true;
+      else if (okDate(c.paidOn)) o.paidOn = c.paidOn;
+      return o;
+    });
   const expenses = d.expenses.filter(x => x && okId(x.id) && okDate(x.date) && okAmt(x.amountCents, CFG.maxExp))
     .map(x => ({ id: String(x.id), date: x.date, category: CFG.categories.indexOf(x.category) >= 0 ? x.category : 'Other', amountCents: x.amountCents, note: String(x.note || '').replace(/\s+/g, ' ').trim().slice(0, 80), created: String(x.created || ''), deleted: !!x.deleted }));
   return { clients, cuts, expenses };
@@ -446,12 +464,20 @@ function saveCut() {
   if (!a) return showErr('cut-err', 'Pick an amount first');
   if (a > CFG.max) return showErr('cut-err', "That's over " + money(CFG.max) + '. Check the amount.');
   if (S.sel.date && S.sel.date > today()) return showErr('cut-err', "That date hasn't happened yet. Pick today or earlier.");
+  if (S.sel.owe && !S.sel.client) return showErr('cut-err', 'Pick who owes you first');
   const e = { id: uid(), date: S.sel.date || today(), clientId: S.sel.client || '', amountCents: a, created: new Date().toISOString() };
+  if (S.sel.owe) e.unpaid = true;
   DB.cuts.push(e);
   refresh();
   persist();
   const who = e.clientId ? nameOf(e.clientId) : 'No name';
-  S.sel = { client: null, amount: null, other: false, date: null };
+  if (e.unpaid) {
+    S.sel = { client: null, amount: null, other: false, date: null, owe: false };
+    S.query = '';
+    render();
+    return toast(who + ' owes ' + money(a), () => undoAdd('Cuts', e.id));
+  }
+  S.sel = { client: null, amount: null, other: false, date: null, owe: false };
   S.query = '';
   render();
   toast('Saved ' + money(a) + ' · ' + who, () => undoAdd('Cuts', e.id));
@@ -496,6 +522,23 @@ function deleteEntry(tab, e) {
   });
 }
 
+function markPaid(e) {
+  const rec = DB.cuts.find(x => x.id === e.id);
+  if (!rec || rec.deleted || rec.unpaid !== true) return;
+  delete rec.unpaid;
+  rec.paidOn = today();
+  refresh();
+  persist();
+  render();
+  toast('Paid ' + money(rec.amountCents) + ' · ' + (rec.clientId ? nameOf(rec.clientId) : 'No name'), () => {
+    rec.unpaid = true;
+    delete rec.paidOn;
+    refresh();
+    persist();
+    render();
+  });
+}
+
 /* ---------- toast ---------- */
 
 let toastT;
@@ -514,11 +557,12 @@ function toast(msg, undo) {
 
 function clientStats() {
   const m = {};
-  S.clients.forEach(c => { m[c.id] = { id: c.id, name: c.name, created: c.created || '', visits: 0, total: 0, dates: [] }; });
+  S.clients.forEach(c => { m[c.id] = { id: c.id, name: c.name, created: c.created || '', visits: 0, total: 0, owed: 0, price: 0, dates: [] }; });
   S.cuts.forEach(c => {
     const x = c.clientId && m[c.clientId];
     if (!x) return;
-    x.visits++; x.total += c.amountCents; x.dates.push(c.date);
+    x.visits++; x.price += c.amountCents; x.dates.push(c.date);
+    if (isOwed(c)) x.owed += c.amountCents; else x.total += c.amountCents;
   });
   Object.values(m).forEach(x => {
     x.dates.sort();
@@ -558,20 +602,26 @@ function dateRow(obj) {
 function viewLog() {
   const t = today();
   const tc = S.cuts.filter(c => c.date === t);
-  const total = sum(tc);
+  const total = sum(cashBetween(t, t));
+  const owedToday = tc.filter(isOwed).length;
   const block = reg(
     h('div', { class: 'reg-top' }, h('span', { class: 'lab' }, 'Today'), h('span', { id: 'sync', class: 'sync' })),
     bigNum(money(total)),
     h('div', { class: 'lab' }, tc.length
-      ? tc.length + (tc.length === 1 ? ' cut' : ' cuts') + ' · ' + money(Math.round(total / tc.length)) + ' avg'
+      ? tc.length + (tc.length === 1 ? ' cut' : ' cuts') + ' · ' + money(Math.round(sum(tc) / tc.length)) + ' avg' + (owedToday ? ' · ' + owedToday + ' not paid' : '')
       : 'No cuts yet today'));
+  const ow = owedTotal();
+  const owedBar = ow > 0
+    ? h('button', { class: 'owedbar', onclick: () => { S.view = 'stats'; render(); setTimeout(() => { const el = document.getElementById('owed'); if (el) el.scrollIntoView(); }, 30); } },
+        h('span', null, 'Owed to you'), h('b', { class: 'num' }, money(ow)))
+    : null;
   const seg = h('div', { class: 'seg' },
     h('button', { class: S.mode === 'cut' ? 'on' : '', onclick: () => { S.mode = 'cut'; render(); } }, 'Cut'),
     h('button', { class: S.mode === 'exp' ? 'on' : '', onclick: () => { S.mode = 'exp'; render(); } }, 'Expense'));
   const nudge = backupDue()
     ? h('div', { class: 'nudge' }, h('span', null, daysSinceBackup() === null ? 'Back up your records' : 'Last backup ' + daysSinceBackup() + ' days ago'), h('button', { onclick: backup }, 'Back up'))
     : null;
-  return [block, nudge, seg, S.mode === 'cut' ? cutForm() : expForm(), recentList()];
+  return [block, nudge, owedBar, seg, S.mode === 'cut' ? cutForm() : expForm(), recentList()];
 }
 
 function fillChips(el) {
@@ -622,6 +672,7 @@ function cutForm() {
   return h('section', { class: 'pane' },
     h('h3', null, 'Who'), search, chips,
     h('h3', null, 'Paid'), keys, other,
+    chip(S.sel.owe ? '✓ Not paid yet' : 'Not paid yet', S.sel.owe, () => { S.sel.owe = !S.sel.owe; render(); }, 'owe'),
     dateRow(S.sel),
     h('p', { class: 'err', id: 'cut-err', role: 'alert' }),
     h('button', { class: 'save', onclick: saveCut }, 'Save cut'));
@@ -646,10 +697,12 @@ function expForm() {
 }
 
 function entryRow(tab, e, label, sub) {
+  const owe = tab === 'Cuts' && isOwed(e);
   return h('div', { class: 'row' },
-    h('div', null, h('div', { class: 'rname' }, label), h('div', { class: 'rsub' }, sub)),
+    h('div', null, h('div', { class: 'rname' }, label), h('div', { class: 'rsub' }, owe ? h('span', { class: 'otag' }, 'Owes · ') : null, sub)),
     h('div', { class: 'right' },
-      h('span', { class: 'ramt num' + (tab === 'Expenses' ? ' out' : '') }, (tab === 'Expenses' ? '−' : '') + money(e.amountCents)),
+      h('span', { class: 'ramt num' + (tab === 'Expenses' ? ' out' : '') + (owe ? ' owe' : '') }, (tab === 'Expenses' ? '−' : '') + money(e.amountCents)),
+      owe ? h('button', { class: 'paid', 'aria-label': 'Mark paid ' + label, onclick: () => markPaid(e) }, 'Paid') : null,
       h('button', { class: 'del', 'aria-label': 'Delete ' + label, onclick: () => deleteEntry(tab, e) }, 'Delete')));
 }
 
@@ -683,7 +736,7 @@ function viewClients() {
     },
       h('div', null,
         h('div', { class: 'rname' }, x.name),
-        h('div', { class: 'rsub' }, x.visits ? x.visits + (x.visits === 1 ? ' visit' : ' visits') + ' · last ' + ago(x.last) : 'No visits yet')),
+        h('div', { class: 'rsub' }, x.visits ? x.visits + (x.visits === 1 ? ' visit' : ' visits') + ' · last ' + ago(x.last) : 'No visits yet', x.owed ? h('span', { class: 'otag' }, ' · owes ' + money(x.owed)) : null)),
       h('span', { class: 'ramt num' }, money(x.total)))));
   };
   const search = h('input', { type: 'search', class: 'field', placeholder: 'Search clients', autocomplete: 'off',
@@ -703,11 +756,11 @@ function viewClient(id) {
     .sort((a, b) => b.date.localeCompare(a.date) || String(b.created).localeCompare(String(a.created)));
   return [
     h('header', { class: 'head' }, h('button', { class: 'back', onclick: () => { S.detail = null; render(); } }, '← All clients')),
-    reg(h('div', { class: 'lab' }, 'Client'), h('div', { class: 'big name' }, x.name)),
+    reg(h('div', { class: 'lab' }, 'Client'), h('div', { class: 'big name' }, x.name), x.owed ? h('div', { class: 'bigowe' }, 'Owes you ' + money(x.owed)) : null),
     h('section', { class: 'figs' },
       fig('Visits', String(x.visits)),
       fig('Total paid', money(x.total)),
-      fig('Avg per visit', x.visits ? money(Math.round(x.total / x.visits)) : '—'),
+      fig('Avg per visit', x.visits ? money(Math.round(x.price / x.visits)) : '—'),
       fig('Last visit', x.last ? ago(x.last) : '—', x.last ? 'fv-sm' : ''),
       fig('Usual gap', x.gap != null ? x.gap + ' days' : 'Needs 3 visits', x.gap != null ? '' : 'fv-sm'),
       fig('First visit', x.first ? dateLabel(x.first) : '—', 'fv-sm')),
@@ -724,7 +777,7 @@ function weekChart() {
   for (let i = 11; i >= 0; i--) { const d = new Date(mon); d.setDate(d.getDate() - 7 * i); weeks.push({ start: ymd(d), rev: 0 }); }
   const idx = {};
   weeks.forEach((w, i) => { idx[w.start] = i; });
-  S.cuts.forEach(c => { const k = weekOf(c.date); if (k in idx) weeks[idx[k]].rev += c.amountCents; });
+  S.cuts.forEach(c => { if (isOwed(c)) return; const k = weekOf(paidDate(c)); if (k in idx) weeks[idx[k]].rev += c.amountCents; });
   const max = Math.max(1, ...weeks.map(w => w.rev));
   const best = weeks.reduce((b, w) => (w.rev > b.rev ? w : b), weeks[0]);
   const now = weeks[weeks.length - 1];
@@ -772,7 +825,7 @@ function viewStats() {
   const t = today(), start = periodStart(S.period);
   const inP = e => e.date >= start && e.date <= t;
   const cuts = S.cuts.filter(inP), exps = S.expenses.filter(inP);
-  const rev = sum(cuts), out = sum(exps), profit = rev - out;
+  const rev = sum(cashBetween(start, t)), out = sum(exps), profit = rev - out;
   const first = {};
   S.cuts.forEach(c => { if (c.clientId && (!first[c.clientId] || c.date < first[c.clientId])) first[c.clientId] = c.date; });
   const named = cuts.filter(c => c.clientId);
@@ -790,14 +843,31 @@ function viewStats() {
       h('div', { class: 'lab' }, money(rev) + ' in · ' + money(out) + ' out')),
     h('section', { class: 'figs' },
       fig('Cuts', String(cuts.length)),
-      fig('Avg per cut', cuts.length ? money(Math.round(rev / cuts.length)) : '—'),
+      fig('Avg per cut', cuts.length ? money(Math.round(sum(cuts) / cuts.length)) : '—'),
       fig('From regulars', named.length ? Math.round(repeat / named.length * 100) + '%' : '—', '', 'Named cuts by returning clients'),
       fig('New clients', String(newClients), '', 'First visit in this period')),
+    owedPane(),
     weekChart(),
     catBars(exps),
-    topClients(cuts),
+    topClients(cuts.filter(c => !isOwed(c))),
     backupPane()
   ];
+}
+
+function owedPane() {
+  const g = {};
+  S.cuts.filter(isOwed).forEach(c => {
+    const k = c.clientId || '';
+    g[k] = g[k] || { id: k, total: 0, n: 0 };
+    g[k].total += c.amountCents; g[k].n++;
+  });
+  const rows = Object.values(g).sort((a, b) => b.total - a.total);
+  if (!rows.length) return null;
+  return h('section', { class: 'pane', id: 'owed' },
+    h('h3', null, 'Owed to you · ' + money(owedTotal())),
+    rows.map(r => h('button', { class: 'row', onclick: () => { if (!r.id) return; S.view = 'clients'; S.detail = r.id; render(); window.scrollTo(0, 0); } },
+      h('div', null, h('div', { class: 'rname' }, r.id ? nameOf(r.id) : 'No name'), h('div', { class: 'rsub' }, r.n + (r.n === 1 ? ' cut' : ' cuts') + ' not paid · tap to mark paid')),
+      h('span', { class: 'ramt num owe' }, money(r.total)))));
 }
 
 function backupPane() {
